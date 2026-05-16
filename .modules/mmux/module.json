@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "name": "mmux",
+    "version": "0.0.0",
+    "priority": 100
+  },
+
+  "compiler": {
+    "binary": "static-lib"
+  },
+
+  "dependencies": {
+    "containers": { "version": ">=0.0.0" },
+    "network": { "version": ">=0.0.0" },
+    "threading": { "version": ">=0.0.0" }
+  },
+
+  "code": {
+    "sources": ["**/*.c"],
+    "output": "./bin/mmux",
+    "includes": ["include"]
+  },
+
+  "target": "debug"
+}

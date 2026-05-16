@@ -1,0 +1,23 @@
+{
+  "metadata": {
+    "name": "main",
+    "version": "0.0.0",
+    "priority": 1000
+  },
+
+  "compiler": {
+    "binary": "executable"
+  },
+
+  "dependencies": {
+    "mmux": { "version": ">=0.0.0" }
+  },
+
+  "code": {
+    "sources": ["**/*.c"],
+    "output": "./bin/main",
+    "includes": ["include"]
+  },
+
+  "target": "debug"
+}

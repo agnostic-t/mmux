@@ -3,13 +3,44 @@
 #include <muxer_in.h>
 #include <stddef.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <unistd.h>
 #include <fcntl.h>
 #include <sys/uio.h>
 
-int muxer_in_init(muxer_in *mx, int mxfd_write, int mxfd_read){
-    if (!mx) return -1;
-    if (mxfd_read < 0 || mxfd_write < 0) return -1;
+#include "mux_base.h"
+
+typedef struct {
+    int app_fd; // FD, that app listens
+    int mux_fd; // FD, that multiplexer listens
+
+    naddr_t target_addr;
+} _muxer_in_targ;
+
+typedef struct muxer_in {
+    prot_table mx_targets; /* uint32_t(app_fd): _muxer_in_targ(target) */
+
+    atomic_bool *is_running;
+    mdaemon      daemon;
+
+    int mxfd_write;
+    int mxfd_read;
+
+    // state machine
+    mux_rx_state_t rx_state;
+
+    mux_frame_hdr  rx_hdr; // buffer for read header
+    size_t         rx_hdr_read; // how many bytes were read
+
+    uint8_t        *rx_buffer; // buffer for payload
+    size_t         rx_data_read; // how many bytes were send
+} muxer_in;
+
+muxer_in* muxer_in_init(int mxfd_write, int mxfd_read){
+    if (mxfd_read < 0 || mxfd_write < 0) return NULL;
+
+    muxer_in *mx = malloc(sizeof(*mx));
+    if (!mx) return NULL;
 
     mx->mxfd_read = mxfd_read;
     mx->mxfd_write = mxfd_write;
@@ -24,16 +55,20 @@ int muxer_in_init(muxer_in *mx, int mxfd_write, int mxfd_read){
         &mx->mx_targets
     )){
         perror("[mux][in] init: prot_table_create failed");
-        return -1;
+        free(mx);
+        return NULL;
     }
 
     mx->rx_state = MUX_RX_STATE_HDR;
     mx->rx_hdr_read = 0;
     mx->rx_data_read = 0;
     mx->rx_buffer = malloc(MAX_PAYLOAD_SIZE);
-    if (!mx->rx_buffer) return -1;
+    if (!mx->rx_buffer) {
+        free(mx);
+        return NULL;
+    }
 
-    return 0;
+    return mx;
 }
 
 int muxer_in_end (muxer_in *mx){

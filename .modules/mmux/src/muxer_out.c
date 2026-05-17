@@ -5,11 +5,35 @@
 #include <sys/uio.h>
 #include <errno.h>
 
-int muxer_out_init(
-    muxer_out *mx, int mxfd_write, int mxfd_read,
+#include "mux_base.h"
+
+typedef struct muxer_out {
+    prot_table mx_targets; /* int(channel_id): int(target_fd) */
+
+    atomic_bool *is_running;
+    mdaemon      daemon;
+
+    int mxfd_write;
+    int mxfd_read;
+
+    // State Machine
+    mux_rx_state_t rx_state;
+    mux_frame_hdr  rx_hdr;
+    size_t         rx_hdr_read;
+    uint8_t        *rx_buffer;
+    size_t         rx_data_read;
+
+    // Event handlers
+    mux_on_new_chan_cb on_new_chan;
+    void *user_ctx;
+} muxer_out;
+
+muxer_out *muxer_out_init(
+    int mxfd_write, int mxfd_read,
     mux_on_new_chan_cb cb, void *user_ctx
 ){
-    if (!mx) return -1;
+    muxer_out *mx = malloc(sizeof *mx);
+    if (!mx) return NULL;
 
     mx->mxfd_read = mxfd_read;
     mx->mxfd_write = mxfd_write;
@@ -25,10 +49,11 @@ int muxer_out_init(
     mx->is_running = &mx->daemon.is_running;
 
     if (prot_table_create(sizeof(int), sizeof(int), DYN_OWN_BOTH, &mx->mx_targets)){
-        return -1;
+        free(mx);
+        return NULL;
     }
 
-    return 0;
+    return mx;
 }
 
 int muxer_out_end(muxer_out *mx){

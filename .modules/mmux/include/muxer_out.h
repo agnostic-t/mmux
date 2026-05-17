@@ -7,9 +7,7 @@
 #include <stdatomic.h>
 #include <lownet/core.h>
 
-#include "mux_base.h"
-
-struct muxer_out;
+typedef struct muxer_out muxer_out;
 
 // EVENT-CALLBACK: it is called when first data comes to new channel_id.
 // In `first_data` first bytes are stored. You can analyse them,
@@ -24,29 +22,7 @@ typedef int (*mux_on_new_chan_cb)(
     void *user_ctx
 );
 
-typedef struct muxer_out {
-    prot_table mx_targets; /* int(channel_id): int(target_fd) */
-
-    atomic_bool *is_running;
-    mdaemon      daemon;
-
-    int mxfd_write;
-    int mxfd_read;
-
-    // State Machine
-    mux_rx_state_t rx_state;
-    mux_frame_hdr  rx_hdr;
-    size_t         rx_hdr_read;
-    uint8_t        *rx_buffer;
-    size_t         rx_data_read;
-
-    // Event handlers
-    mux_on_new_chan_cb on_new_chan;
-    void *user_ctx;
-} muxer_out;
-
-int muxer_out_init(
-    muxer_out *mx,
+muxer_out *muxer_out_init(
     int mxfd_write,
     int mxfd_read,
     mux_on_new_chan_cb cb,

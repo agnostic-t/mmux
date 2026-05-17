@@ -45,16 +45,14 @@ int server(){
         ln_tsock_accept4(&mx_server, &mx_in_client);
     } else return -1;
 
-    muxer_out mx_out;
-    muxer_out_init(
-        &mx_out,
+    muxer_out *mx_out = muxer_out_init(
         mx_in_client.fd.rfd,
         mx_in_client.fd.rfd,
         my_new_channel_handler,
         NULL
     );
 
-    muxer_out_run(&mx_out);
+    muxer_out_run(mx_out);
 
     while (true) {
         sleep(1);
@@ -62,7 +60,9 @@ int server(){
 
     printf("[server] exiting");
 
-    muxer_out_end(&mx_out);
+    muxer_out_end(mx_out);
+    free(mx_out);
+
     ln_tsock_close(&mx_server);
     return 0;
 }
@@ -85,13 +85,12 @@ int main(int argc, char **argv){
         return -1;
     }
 
-    muxer_in mx_in;
-    muxer_in_init(&mx_in, mx_conn.fd.rfd, mx_conn.fd.rfd);
-    muxer_in_run(&mx_in);
+    muxer_in *mx_in = muxer_in_init(mx_conn.fd.rfd, mx_conn.fd.rfd);
+    muxer_in_run(mx_in);
 
     int muxed_conns[10];
     for (int i = 0; i < 1; i++){
-        muxer_in_newconn(&mx_in, &muxed_conns[i], mx_target_addr);
+        muxer_in_newconn(mx_in, &muxed_conns[i], mx_target_addr);
     }
 
     for (int i = 0; i < 1; i++){
@@ -115,6 +114,8 @@ int main(int argc, char **argv){
         printf("[client][mux] got from chan:%d: %.*s\n", i, (int)r, buf);
     }
 
-    muxer_in_end(&mx_in);
+    muxer_in_end(mx_in);
+    free(mx_in);
+
     ln_tsock_close(&mx_conn);
 }
